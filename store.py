@@ -23,8 +23,12 @@ def store_chunks(chunks, db_path=DB_PATH):
     metadatas = []
     for number, chunk in enumerate(chunks):
         ids.append(f"chunk-{number}")
-        documents.append(chunk["text"])
-        metadatas.append({"section": chunk["section"], "entry": chunk["entry"]})
+        # Search on title + bullet, but keep the bullet by itself for quoting later
+        if chunk["entry"]:
+            documents.append(f"{chunk['entry']}: {chunk['text']}")
+        else:
+            documents.append(chunk["text"])
+        metadatas.append(chunk)
 
     # ChromaDB embeds the documents here, using its default local model
     collection.add(ids=ids, documents=documents, metadatas=metadatas)
