@@ -30,11 +30,11 @@ class Requirements(BaseModel):
     requirements: list[Requirement] = Field(min_length=1)
 
 
-def parse_reply(reply):
+def parse_reply(reply, shape):
     # Models often add words or ``` around the JSON, so keep only { ... }
     start = reply.find("{")
     end = reply.rfind("}")
-    return Requirements.model_validate_json(reply[start : end + 1])
+    return shape.model_validate_json(reply[start : end + 1])
 
 
 def ask_llm(prompt):
@@ -50,16 +50,18 @@ def ask_llm(prompt):
     return response.choices[0].message.content or ""
 
 
-def extract_requirements(job_text, ask=ask_llm):
-    prompt = PROMPT + job_text
-
+def ask_for_json(prompt, shape, ask=ask_llm):
     for attempt in range(2):
         try:
-            return parse_reply(ask(prompt)).requirements
+            return parse_reply(ask(prompt), shape)
         except ValidationError as error:
             problem = error
 
-    sys.exit(f"The model did not return valid requirements:\n{problem}")
+    sys.exit(f"The model did not return a valid reply:\n{problem}")
+
+
+def extract_requirements(job_text, ask=ask_llm):
+    return ask_for_json(PROMPT + job_text, Requirements, ask).requirements
 
 
 if __name__ == "__main__":
