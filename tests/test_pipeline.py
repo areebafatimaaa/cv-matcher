@@ -1,6 +1,7 @@
 import unittest
 
 from chunk import split_into_chunks
+from evaluate import compare
 from judge import Verdict
 from redact import keep_sections, mask
 from score import calculate_score, final_status, is_verified
@@ -64,6 +65,13 @@ class ScoreTests(unittest.TestCase):
             ("nice_to_have", "missing"),
         ]
         self.assertEqual(calculate_score(results), 60)
+
+
+class EvaluationTests(unittest.TestCase):
+    def test_counts_direction_of_disagreements(self):
+        pairs = [("met", "met"), ("missing", "partial"), ("met", "missing")]
+        expected = {"agree": 1, "too generous": 1, "too strict": 1}
+        self.assertEqual(compare(pairs), expected)
 
 
 if __name__ == "__main__":

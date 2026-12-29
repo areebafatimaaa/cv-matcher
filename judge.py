@@ -1,5 +1,6 @@
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, model_validator
@@ -23,6 +24,16 @@ Reply with JSON only, in exactly this shape:
 - "demonstrated": a job, project, course or award shows it.
 - "listed": it only appears in a list of skills.
 - "none": use this when the status is "missing".
+
+Rules:
+- "partial" needs a clear link to the requirement. Sharing a word or a general
+  topic is not enough. If unsure, choose "missing".
+- A skill or language that the requirement names and the CV lists is "met". One
+  that is not mentioned does not count just because a different one is.
+- Using a framework or tool demonstrates its language (React shows JavaScript).
+- If both a skills list and a job or project show it, quote the job or project.
+- When the requirement sets a number, such as a minimum grade, compare the numbers.
+- Use today's date to work out the year of study from course dates.
 
 "quote": copy one short passage exactly, character for character, from a single
 excerpt's title or text. Use "" when the status is "missing".
@@ -49,7 +60,13 @@ class Verdict(BaseModel):
 
 
 def build_prompt(requirement, chunks):
-    lines = [PROMPT, f"Requirement: {requirement.text}", "", "CV excerpts:"]
+    lines = [
+        PROMPT,
+        f"Today's date: {date.today().isoformat()}",
+        f"Requirement: {requirement.text}",
+        "",
+        "CV excerpts:",
+    ]
     for number, chunk in enumerate(chunks, start=1):
         lines.append(f"{number}. section: {chunk['section']}")
         lines.append(f"   title: {chunk['entry']}")
